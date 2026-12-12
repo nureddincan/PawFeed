@@ -36,3 +36,5 @@ Besleme: 5V 3A adaptör
 - [bowl.stl](hardware-3d/stl/bowl.stl): Mama kasesi, 120 × 120 × 26 mm
 
 Düzenlenebilir CAD modeli: [mila-feeder.step](hardware-3d/mila-feeder.step)
+
+Tasarım için yapay zeka ve 3D yazıcıdan yararlanılmıştır.
