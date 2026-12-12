@@ -2,6 +2,21 @@
 
 #include <Arduino.h>
 
+namespace NetworkConfig {
+    constexpr const char* WIFI_SSID = "ADD YOUR WIFI SSID HERE";
+    constexpr const char* WIFI_PASSWORD = "ADD YOUR WIFI PASSWORD HERE";
+
+    // Firebase Realtime Database Credentials
+    constexpr const char* FIREBASE_API_KEY = " ADD YOUR FIREBASE API KEY HERE";
+    constexpr const char* FIREBASE_DB_URL  = "https://ADD-YOUR-FIREBASE-PROJECT-NAME.firebaseio.com/"; // Replace with your Firebase Realtime Database URL
+
+    // Firebase JSON Paths (Shared contract with ESP32-CAM & Mobile App)
+    constexpr const char* PATH_REMAINING_WEIGHT = "/feeder/remaining_weight_g";
+    constexpr const char* PATH_MANUAL_FEED      = "/feeder/manual_feed_trigger";
+    constexpr const char* PATH_PORTION_STEPS    = "/feeder/portion_steps";
+    constexpr const char* PATH_CAMERA_TRIGGER   = "/camera/trigger";
+}
+
 namespace HardwareConfig {
     // Serial Monitor Baud Rate
     constexpr uint32_t SERIAL_BAUD_RATE = 115200;
@@ -40,4 +55,18 @@ namespace SystemConfig {
     // Audio Settings
     constexpr uint8_t DEFAULT_AUDIO_VOLUME = 25; // Range: 0 to 30
     constexpr uint16_t CALL_PET_TRACK_ID = 1;    // SD Card: /0001.mp3
+
+    // Load Cell Settings (5kg Load Cell)
+    // New factor = old factor * (measured g / real g)
+    constexpr float DEFAULT_CALIBRATION_FACTOR = -410.00f; // Initial calibration factor for 5kg load cell
+    constexpr uint32_t WEIGHT_WARMUP_MS = 5000; // Let the HX711 settle before the boot tare
+    constexpr float WEIGHT_STEP_G = 3.0f;        // A bigger change than this is applied instantly
+    constexpr float WEIGHT_STABLE_BAND_G = 1.0f; // Reading counts as settled within this band
+    constexpr float WEIGHT_ZERO_BAND_G = 2.0f;   // Auto-zero only works this close to 0 g
+    constexpr float WEIGHT_PUBLISH_DELTA_G = 1.0f; // Publish immediately when weight changes this much
+    constexpr float WEIGHT_NOISE_FLOOR_G = 1.5f; // Ignore readings below 1.5 grams to reduce noise
+
+    // Cloud Sync Timers
+    constexpr uint32_t WEIGHT_SYNC_INTERVAL_MS = 3000; // Sync weight to Firebase every 3 seconds
+    constexpr uint32_t CLOUD_POLL_INTERVAL_MS  = 1000; // Poll Firebase for updates every 1 second
 }
