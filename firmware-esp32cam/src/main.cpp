@@ -32,15 +32,16 @@ bool initCamera() {
   config.pin_pclk = 22;
 
   // Clock signal for the camera
-  config.xclk_freq_hz = 20000000;
+  config.xclk_freq_hz = 10000000;
   config.ledc_timer = LEDC_TIMER_0;
   config.ledc_channel = LEDC_CHANNEL_0;
 
   // Image settings
   config.pixel_format = PIXFORMAT_JPEG;
-  config.frame_size = FRAMESIZE_VGA;  // 640x480
-  config.jpeg_quality = 12;           // 0-63, lower means better quality
+  config.frame_size = FRAMESIZE_HD;  // 1280x720
+  config.jpeg_quality = 10;           // 0-63, lower means better quality
   config.fb_count = 1;                // number of frame buffers
+  config.fb_location = CAMERA_FB_IN_PSRAM;  // store frame buffers in PSRAM
 
   return esp_camera_init(&config) == ESP_OK;
 }
@@ -88,40 +89,84 @@ bool sendPhotoToTelegram(camera_fb_t *fb) {
   return statusLine.indexOf("200") > 0;
 }
 
-void setup() {
-  Serial.begin(115200);
-  delay(2000);
-
+// Init camera, let exposure settle, take one photo, send it, then power the sensor down
+void takeAndSendPhoto() {
   if (!initCamera()) {
     Serial.println("Camera ERROR");
     return;
   }
-  Serial.println("Camera OK");
+  Serial.println("Camera ON");
 
+  sensor_t *s = esp_camera_sensor_get();
+  Serial.printf("Sensor PID: 0x%x\n", s->id.PID);  // 0x5640 means OV5640
+
+  s->set_whitebal(s, 1);       // auto white balance
+  s->set_awb_gain(s, 1);       // auto white balance gain
+  s->set_exposure_ctrl(s, 1);  // auto exposure
+  s->set_gain_ctrl(s, 1);      // auto gain
+  s->set_gainceiling(s, GAINCEILING_8X);  // limit gain -> less noise
+  s->set_bpc(s, 1);            // bad pixel correction
+  s->set_wpc(s, 1);            // white (hot) pixel correction
+  s->set_lenc(s, 1);           // lens shading (dark corners) correction
+  s->set_raw_gma(s, 1);        // gamma correction
+
+  // Discard the first frames, exposure/white balance may not be adjusted yet
+  for (int i = 0; i < 12; i++) {
+    camera_fb_t *oldFrame = esp_camera_fb_get();
+    if (oldFrame) esp_camera_fb_return(oldFrame);
+    delay(100);
+  }
+
+  camera_fb_t *fb = esp_camera_fb_get();
+  if (!fb) {
+    Serial.println("Capture failed");
+  } else {
+    Serial.printf("Photo OK: %u bytes\n", fb->len);
+    Serial.println(sendPhotoToTelegram(fb) ? "Telegram OK" : "Telegram ERROR");
+    esp_camera_fb_return(fb);  // release the buffer
+  }
+
+  // Turn the camera off so the OV5640 does not heat up between photos
+  esp_camera_deinit();
+  pinMode(32, OUTPUT);
+  digitalWrite(32, HIGH);  // PWDN = HIGH -> sensor power-down
+  Serial.println("Camera OFF");
+}
+
+void connectWiFi() {
   WiFi.begin(WIFI_SSID, WIFI_PASS);
   while (WiFi.status() != WL_CONNECTED) {
     delay(500);
     Serial.print(".");
   }
   Serial.println("\nWiFi OK");
-
-  // Discard the first frames, exposure may not be adjusted yet
-  for (int i = 0; i < 3; i++) {
-    camera_fb_t *oldFrame = esp_camera_fb_get();
-    if (oldFrame) esp_camera_fb_return(oldFrame);
-    delay(300);
-  }
-
-  // Take the actual photo
-  camera_fb_t *fb = esp_camera_fb_get();
-  if (!fb) {
-    Serial.println("Capture failed");
-    return;
-  }
-  Serial.printf("Photo OK: %u bytes\n", fb->len);
-
-  Serial.println(sendPhotoToTelegram(fb) ? "Telegram OK" : "Telegram ERROR");
-  esp_camera_fb_return(fb);  // release the buffer
 }
 
-void loop() {}  // nothing to repeat in this test
+void setup() {
+  Serial.begin(115200);
+  delay(2000);
+
+  // Keep the sensor powered down until a photo is requested
+  pinMode(32, OUTPUT);
+  digitalWrite(32, HIGH);
+
+  connectWiFi();
+  Serial.println("Ready: press any key in the serial monitor to take a photo");
+}
+
+void loop() {
+  if (Serial.available()) {
+    // Clear everything typed (e.g. Enter adds extra characters) so one press = one photo
+    delay(50);
+    while (Serial.available()) Serial.read();
+
+    if (WiFi.status() != WL_CONNECTED) {
+      Serial.println("WiFi lost, reconnecting");
+      connectWiFi();
+    }
+
+    takeAndSendPhoto();
+    Serial.println("Ready: press any key for another photo");
+  }
+  delay(10);
+}
