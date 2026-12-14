@@ -9,6 +9,8 @@ public:
     FeederMotor(int stepsPerRev, uint8_t in1, uint8_t in2, uint8_t in3, uint8_t in4); // Constructor to initialize the stepper motor with the number of steps per revolution and the pin connections to the ULN2003 driver
     void begin(int rpm);  // Initializes the stepper motor with the specified speed in RPM (Revolutions Per Minute)
     void dispenseSteps(int steps); // Moves the stepper motor a specified number of steps to dispense food, where positive values move the motor forward and negative values move it backward
+    void setSpeed(int rpm);    // Changes the speed without touching the coils
+    void stepChunk(int steps); // Negative = reverse. Moves without logging and keeps the coils on (closed-loop feeding calls this repeatedly, then releaseCoils())
     void releaseCoils(); // Releases the stepper motor coils to reduce power consumption and prevent overheating when the motor is not in use
 
 private:
