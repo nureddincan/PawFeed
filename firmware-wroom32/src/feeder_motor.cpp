@@ -27,3 +27,14 @@ void FeederMotor::releaseCoils() {
     digitalWrite(_in3, LOW);
     digitalWrite(_in4, LOW);
 }
+
+// Moves a small number of steps without logging and without releasing the coils
+// Negative steps turn the motor the other way
+void FeederMotor::stepChunk(int steps) {
+    if (steps == 0) return;
+    _stepper.step(steps);
+}
+
+void FeederMotor::setSpeed(int rpm) {
+    _stepper.setSpeed(rpm);
+}

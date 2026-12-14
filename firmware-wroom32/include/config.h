@@ -3,12 +3,12 @@
 #include <Arduino.h>
 
 namespace NetworkConfig {
-    constexpr const char* WIFI_SSID = "ADD YOUR WIFI SSID HERE";
-    constexpr const char* WIFI_PASSWORD = "ADD YOUR WIFI PASSWORD HERE";
+    constexpr const char* WIFI_SSID = "iPhone";
+    constexpr const char* WIFI_PASSWORD = "elif0904";
 
     // Firebase Realtime Database Credentials
-    constexpr const char* FIREBASE_API_KEY = " ADD YOUR FIREBASE API KEY HERE";
-    constexpr const char* FIREBASE_DB_URL  = "https://ADD-YOUR-FIREBASE-PROJECT-NAME.firebaseio.com/"; // Replace with your Firebase Realtime Database URL
+    constexpr const char* FIREBASE_API_KEY = "AIzaSyB5hxBJwllhdT0WHmMcW13X4bKRTQiPkvo";
+    constexpr const char* FIREBASE_DB_URL  = "https://pawfeed-iot-default-rtdb.firebaseio.com/"; // Replace with your Firebase Realtime Database URL
 
     // Firebase JSON Paths (Shared contract with ESP32-CAM & Mobile App)
     constexpr const char* PATH_REMAINING_WEIGHT = "/feeder/remaining_weight_g";
